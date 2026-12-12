@@ -1,6 +1,6 @@
 # Java learning notes
 
-## Day 1 — 11 décembre 2026
+## Day 1 — December 11, 2026: Java basics
 
 If I try to reassign new value to a final variable like TARGET_JOB I get an error :
 
@@ -22,7 +22,7 @@ Like in JavaScript, the order of conditions matter. Always check invalid cases f
 
 Every branch of code should be exercised by at least one test case, including boundary values.
 
-## Jour 2 — 12 décembre 2026
+## Day 2 — December 12, 2026: Object-oriented design
 
 A class is a blueprint: it defines fields (data) and methods (behavior). Each object created with `new` is an instance of the class.
 
@@ -41,3 +41,32 @@ Use a record for fixed data, like `Company`. Use a regular class for objects wit
 **Composition**: an object can contain another object. An `Application` contains a `Company`, and the same `Company` object can be shared by several applications.
 
 `static` means "belongs to the class", shared by all instances. Non-static means "belongs to each object". A static method like `main` cannot access non-static fields, because no object exists yet: `non-static variable applications cannot be referenced from a static context`. Class constants (`private static final int ...`) are declared at the top of the class, before the instance fields.
+
+## Day 3 - December 12, 2026: Enums, interfaces, inheritance
+
+- An enum replaces error-prone status strings with a fixed set of values.
+  Each constant can carry data, here a French display label.
+- Compare enum values with == and !=, not .equals(): it is idiomatic
+  and null-safe.
+- `Status.valueOf("INTERVIEW")` converts an exact constant name back to
+  the enum value; a typo throws IllegalArgumentException, and an
+  uncaught exception stops the program.
+- A getter must return the real field value, not a display version.
+  Returning the French label from `getStatus()` silently broke the
+  response counter (7 out of 7 instead of 3 out of 7).
+- The declared type of a variable decides which methods are accessible;
+  the real type of the object decides which implementation runs.
+  A Summarizable[] only exposes `summary()`, even when it holds
+  Application objects.
+- An array is not one of its elements: a polymorphic array must contain
+  the objects themselves, not another array.
+- A method that returns a value is more flexible than one that prints:
+  the caller decides what to do with the result.
+- An abstract class cannot be instantiated. It shares state, a
+  constructor, and concrete methods with its subclasses, which complete
+  the abstract methods. A class extends only one class.
+- An interface is a contract: no instance state, no constructor, only
+  constants and method signatures (plus default and static methods
+  since Java 8). A class can implement several interfaces.
+- Abstract class for "is a" families sharing code, interface for
+  "can do" capabilities shared by unrelated classes.

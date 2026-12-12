@@ -1,15 +1,15 @@
 package fr.julie;
 
-public class Application {
+public class Application implements Summarizable {
     private static final int FOLLOW_UP_THRESHOLD_DAYS = 7;
     private static final int URGENT_THRESHOLD_DAYS = 14;
 
     private final Company company;
     private final String position;
-    private String status;
+    private Status status;
     private int daysSinceApplication;
 
-    public Application(Company company, String position, String status, int daysSinceApplication) {
+    public Application(Company company, String position, Status status, int daysSinceApplication) {
         this.company = company;
         this.position = position;
         this.status = status;
@@ -24,7 +24,7 @@ public class Application {
         return position;
     }
 
-    public String getStatus() {
+    public Status getStatus() {
         return status;
     }
 
@@ -32,14 +32,14 @@ public class Application {
         return daysSinceApplication;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(Status status) {
         this.status = status;
     }
 
     public String followUpMessage() {
         String message;
 
-        if (!status.equals("SENT")) {
+        if (status != Status.SENT) {
             message = "Réponse déjà reçue";
         } else if (daysSinceApplication < 0) {
             message = "Date invalide";
@@ -55,11 +55,16 @@ public class Application {
     }
 
     public boolean isUrgent() {
-        return status.equals("SENT") && daysSinceApplication > URGENT_THRESHOLD_DAYS;
+        return status == Status.SENT && daysSinceApplication > URGENT_THRESHOLD_DAYS;
     }
 
     @Override
     public String toString() {
-        return (company.name() + " - " + position + " - " + status + " - il y a " + daysSinceApplication + " jours(s) - " + followUpMessage());
+        return (company.name() + " - " + position + " - " + status.getLabel() + " - il y a " + daysSinceApplication + " jours(s) - " + followUpMessage());
+    }
+
+    @Override
+    public String summary() {
+        return company.name() + " - " + position + " - (" + status.getLabel().toLowerCase() + ")";
     }
 }
