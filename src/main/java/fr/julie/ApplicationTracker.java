@@ -1,58 +1,106 @@
 package fr.julie;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.Optional;
+import java.util.Comparator;
+import java.util.stream.Collectors;
+
 public class ApplicationTracker {
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         Company company1 = new Company("Entreprise 1", "Nantes", false);
         Company company2 = new Company("Entreprise 2", "France", true);
         Company company3 = new Company("Entreprise 3", "US", true);
 
-        Application[] applications = {
-                new Application(company1, "Développeur React junior", Status.SENT, 3),
-                new Application(company2, "Fullstack developer", Status.SENT, 1),
-                new Application(company1, "Junior JavaScript Developer", Status.REJECTED, 15),
-                new Application(company3, "Développeur junior", Status.REJECTED, 6),
-                new Application(company2, "Java / React developer", Status.SENT, 20),
-                new Application(company3, "Développeur fullstack junior", Status.INTERVIEW, 7),
-                new Application(company1, "Junior fullstack developer", Status.SENT, 14)
-        };
+        // Exercice 1 : from array to list
 
-        int urgentCount = 0;
-        int responseCount = 0;
+        List<Application> applications = new ArrayList<>();
+        applications.add(new Application(company1, "Développeur React junior", Status.SENT, 3));
+        applications.add(new Application(company2, "Fullstack developer", Status.SENT, 1));
+        applications.add(new Application(company1, "Junior JavaScript Developer", Status.REJECTED, 15));
+        applications.add(new Application(company3, "Développeur junior", Status.REJECTED, 6));
+        applications.add(new Application(company2, "Java / React developer", Status.SENT, 20));
+        applications.add(new Application(company3, "Développeur fullstack junior", Status.INTERVIEW, 7));
+        applications.add(new Application(company1, "Junior fullstack developer", Status.SENT, 14));
 
-        for (int i = 0; i < applications.length; i++) {
-            System.out.println(i + 1 + ". " + applications[i]);
-            if (applications[i].isUrgent()) {
-                urgentCount++;
-            }
-            if (applications[i].getStatus() != Status.SENT) {
-                responseCount++;
-            }
+        System.out.println(applications.size());
+
+        for (int i = 0; i < applications.size(); i++) {
+            System.out.println(i + 1 + ". " + applications.get(i));
         }
 
-        System.out.println("Relances urgentes : " + urgentCount);
-        System.out.println("Nombre de réponses reçues : " + responseCount + " sur " + applications.length + " candidatures");
+        applications.add(new Application(company3, "Développeur Java fullstack", Status.SENT, 0));
+        System.out.println("Taille de la liste après ajout d'une candidature : " + applications.size());
+        applications.remove(applications.size() - 1);
+        System.out.println("Taille de la liste après retrait de la dernière candidature : " + applications.size());
+        System.out.println(applications.get(0));
 
+        // Exercice 2 : streams, lambdas, Map, Set, Optional
 
-        for (Status status : Status.values()) {
-            System.out.println(status.getLabel());
+        List<Application> urgentApplications = applications.stream()
+                .filter(Application::isUrgent)
+                .toList();
+        System.out.println("Relances urgentes : " + urgentApplications.size());
+
+        List<Application> applicationsToFollowUp = applications.stream()
+                .filter(application -> (application.getStatus() == Status.SENT && application.getDaysSinceApplication() >= 7))
+                .sorted(Comparator.comparingInt(Application::getDaysSinceApplication)
+                        .reversed())
+                .toList();
+        System.out.println("Candidatures sans réponse : " + applicationsToFollowUp);
+
+        System.out.println("Réponses reçues : " + applications.stream()
+                .filter(application -> application.getStatus() != Status.SENT)
+                .count() + "/" + applications.size());
+
+        Map<Status, Long> applicationsByStatus = applications.stream()
+                .collect(Collectors.groupingBy(Application::getStatus, Collectors.counting()));
+        System.out.println("Regroupées par statut : " + applicationsByStatus);
+
+        Set<Company> uniqueCompanies = applications.stream()
+                .map(Application::getCompany)
+                .collect(Collectors.toSet());
+        System.out.println("Nombre d'entreprises uniques : " + uniqueCompanies.size());
+
+        Optional<Application> topUrgentApplication = applications.stream()
+                .filter(Application::isUrgent)
+                .max(Comparator.comparingInt(Application::getDaysSinceApplication));
+        System.out.println("Candidature la plus urgente : " + topUrgentApplication.map(Application::toString)
+                .orElse("Aucune candidature urgente"));
+
+        // Exercice 3 : exceptions
+
+        try {
+            Application application = findApplicationByPosition(applications, "Développeur React junior");
+            System.out.println("Trouvée : " + application);
+        } catch (ApplicationNotFoundException e) {
+            System.out.println("Erreur : " + e.getMessage());
         }
 
-        // return an IllegalArgumentException error
-        // System.out.println(Status.valueOf("INTERVEW"));
-
-        Summarizable[] summarizables = {applications[0], company1, applications[3], company2, applications[4], company3};
-        for (Summarizable item : summarizables) {
-            System.out.println(item.summary());
+        try {
+            Application application = findApplicationByPosition(applications, "Serveur");
+            System.out.println("Trouvée : " + application);
+        } catch (ApplicationNotFoundException e) {
+            System.out.println("Erreur : " + e.getMessage());
         }
 
-        Reminder[] reminders = {
-                new EmailReminder(applications[0]),
-                new ConsoleReminder(applications[1])
-        };
-
-        for (Reminder reminder : reminders) {
-            reminder.print();
+        try {
+            applications.add(new Application(company2, "Millionnaire", Status.SENT, -7));
+        } catch (IllegalArgumentException e) {
+            System.out.println("Erreur : " + e.getMessage());
         }
+
+    }
+
+    // Exercice 3 : exceptions
+    public static Application findApplicationByPosition(List<Application> applications, String position) {
+        return applications.stream()
+                .filter(application -> application.getPosition()
+                        .equalsIgnoreCase(position))
+                .findFirst()
+                .orElseThrow(() -> new ApplicationNotFoundException("Aucune candidature pour le poste " + position));
     }
 }

@@ -1,5 +1,7 @@
 package fr.julie;
 
+import java.util.Objects;
+
 public class Application implements Summarizable {
     private static final int FOLLOW_UP_THRESHOLD_DAYS = 7;
     private static final int URGENT_THRESHOLD_DAYS = 14;
@@ -10,9 +12,12 @@ public class Application implements Summarizable {
     private int daysSinceApplication;
 
     public Application(Company company, String position, Status status, int daysSinceApplication) {
-        this.company = company;
-        this.position = position;
-        this.status = status;
+        if (daysSinceApplication < 0) {
+            throw new IllegalArgumentException("Nombre de jours invalide");
+        }
+        this.company = Objects.requireNonNull(company, "Veuillez choisir une entreprise");
+        this.position = Objects.requireNonNull(position, "Le nom du poste ne peut pas être null");
+        this.status = Objects.requireNonNull(status, "Le statut ne peut pas être null");
         this.daysSinceApplication = daysSinceApplication;
     }
 
