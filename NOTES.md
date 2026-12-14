@@ -100,3 +100,16 @@ Use a record for fixed data, like `Company`. Use a regular class for objects wit
   to declare throws. Checked exceptions fit recoverable situations.
 - Unit tests need minimal, explicit data. Testing every boundary value
   (6, 7, 14, 15 days) locks the business rules against regressions.
+
+## Day 5 - December 14, 2026 : Spring Boot REST API with layered architecture, DTOs, and validation
+
+Spring Boot day: from console prototype to a working REST API.
+
+- Merged a Spring Initializr project (Spring Boot 4.2.0, `spring-boot-starter-webmvc`, `spring-boot-starter-validation`) into the existing Maven repository, keeping the domain classes and JUnit tests.
+- First startup failure: `MissingWebServerFactoryBeanException` even though Tomcat was on the classpath. Root cause: `SpringApplication.run(Application.class, args)` pointed at my domain class `Application` instead of the `@SpringBootApplication` class, so auto-configuration never ran. Lesson: the class passed to `run` is the configuration source, not just a name.
+- `GET /api/health` returns `{"status":"UP","application":"job-application-tracker"}`, with the application name injected from `application.properties` via `@Value`.
+- Layered architecture, one class at a time: `@Repository` (in-memory `LinkedHashMap` + `AtomicLong` ids, returns a copy to protect internal state), `@Service` (business logic, maps domain objects to DTOs), `@RestController` (HTTP only, delegates to the service). Dependencies are injected through constructors, which keeps classes testable and fields `final`.
+- DTOs as records: `ApplicationResponse` is the public JSON contract (it adds the id and the computed `followUpMessage`), `CreateApplicationRequest` defines what clients may send (no id, no computed fields). The domain model is never exposed directly.
+- Full CRUD with correct HTTP semantics: `POST` → 201, `GET` list and by id → 200, `PATCH /{id}/status` → 200, `DELETE` → 204, unknown id → 404 through an exception annotated with `@ResponseStatus(NOT_FOUND)`.
+- Input validation with Bean Validation: `@NotBlank`, `@NotNull` and `@Min(0)` on the request DTOs, triggered by `@Valid` in the controller. Invalid requests are rejected with 400 before the service is called. The annotations alone do nothing without `@Valid`.
+- PowerShell testing pitfalls: accented characters in a JSON body need UTF-8 bytes, otherwise the server answers 400; console display encoding (mojibake) is a separate issue from what the server actually stored.
