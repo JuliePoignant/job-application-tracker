@@ -16,7 +16,9 @@ The API follows a layered architecture:
 - **DTOs**: separate input and output contracts (`CreateApplicationRequest`, `UpdateApplicationStatusRequest`, `ApplicationResponse`), so clients can only send and receive the fields the API exposes
 - **Domain model**: `Company` as an immutable `record`, `Application` as a class with follow-up business rules (reminder after 7 days without a reply, urgent reminder after 14 days), and `Status` as an `enum` (`SENT`, `INTERVIEW`, `REJECTED`, `OFFER`)
 
-Input validation uses Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@NotNull`, `@Min`), and a custom `ApplicationNotFoundException` is translated into HTTP 404 responses.
+Input validation uses Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@NotNull`, `@Min`). Errors are returned in a consistent JSON format (`timestamp`, `status`, `error`, `message`, `path`) by a global exception handler (`@RestControllerAdvice`): unknown identifiers return 404, and invalid request bodies return 400 with a message naming every invalid field.
+
+The API is documented with OpenAPI (springdoc): once the application is running, Swagger UI is available at `http://localhost:8080/swagger-ui.html` and the OpenAPI description at `http://localhost:8080/v3/api-docs`.
 
 ## API endpoints
 
@@ -44,9 +46,21 @@ Example creation request:
 }
 ```
 
+Example error response:
+
+```json
+{
+  "timestamp": "2026-12-15T11:42:01Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "companyName: must not be blank, daysSinceApplication: must be greater than or equal to 0",
+  "path": "/api/applications"
+}
+```
+
 ## Build, test, and run
 
-Run the unit tests:
+Run the tests (JUnit 5 unit tests for the domain rules, MockMvc tests for the HTTP layer):
 
 ```bash
 mvn test
@@ -62,7 +76,7 @@ The API then listens on `http://localhost:8080`. Requires JDK 21 or later and Ma
 
 ## Learning notes
 
-Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls such as `==` vs `.equals()` for strings, records vs classes, interface vs abstract class, checked vs unchecked exceptions, dependency injection, DTO validation, and HTTP status code choices.
+Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls such as `==` vs `.equals()` for strings, records vs classes, interface vs abstract class, checked vs unchecked exceptions, dependency injection, DTO validation, global error handling, and HTTP status code choices.
 
 ## Roadmap
 
@@ -72,6 +86,7 @@ Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls
 - [x] Collections, generics, streams, Optional
 - [x] Exceptions and unit tests with JUnit 5
 - [x] Spring Boot REST API with layered architecture, DTOs, and validation
+- [x] Global JSON error handling, OpenAPI documentation, and MockMvc controller tests
 - [ ] Persistence with JPA and a SQL database
 - [ ] Security, Docker, and CI with GitHub Actions
 - [ ] React front-end

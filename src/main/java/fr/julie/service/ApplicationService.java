@@ -3,7 +3,6 @@ package fr.julie.service;
 import fr.julie.Application;
 import fr.julie.ApplicationNotFoundException;
 import fr.julie.Company;
-import fr.julie.Status;
 import fr.julie.dto.ApplicationResponse;
 import fr.julie.dto.CreateApplicationRequest;
 import fr.julie.dto.UpdateApplicationStatusRequest;
@@ -41,13 +40,13 @@ public class ApplicationService {
     }
 
     public ApplicationResponse getApplicationById(long id) {
-        Application application = repository.findById(id).orElseThrow(() -> new ApplicationNotFoundException("Aucune candidature trouvée pour l'id " + id));
+        Application application = findApplicationOrThrow(id);
 
         return this.toResponse(Map.entry(id, application));
     }
 
     public ApplicationResponse updateApplicationStatus(long id, UpdateApplicationStatusRequest request) {
-        Application application = repository.findById(id).orElseThrow(() -> new ApplicationNotFoundException("Aucune candidature trouvée pour l'id " + id));
+        Application application = findApplicationOrThrow(id);
         application.setStatus(request.status());
         return this.toResponse(Map.entry(id, application));
     }
@@ -64,5 +63,9 @@ public class ApplicationService {
         Company company = application.getCompany();
 
         return new ApplicationResponse(entry.getKey(), company.name(), company.city(), company.remote(), application.getPosition(), application.getStatus(), application.getDaysSinceApplication(), application.followUpMessage());
+    }
+
+    private Application findApplicationOrThrow(long id) {
+        return repository.findById(id).orElseThrow(() -> new ApplicationNotFoundException("Aucune candidature trouvée pour l'id " + id));
     }
 }
