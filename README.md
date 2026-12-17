@@ -6,17 +6,21 @@ I am a front-end developer (React, Next.js, TypeScript) building back-end skills
 
 ## Current state
 
-The project started as a plain Java console prototype and is now a Spring Boot 4.2 REST API, compiled for Java 21 and built with Maven. Data is currently stored in memory; persistence with JPA and a SQL database is the next major step.
+The project started as a plain Java console prototype and is now a Spring Boot 4.2 REST API, compiled for Java 21 and built with Maven. Data is persisted in PostgreSQL 17 (Docker Compose) through Spring Data JPA and Hibernate, and the schema is versioned with Flyway migrations.
 
 The API follows a layered architecture:
 
 - **Controller** (`ApplicationController`, `HealthController`): HTTP endpoints, request/response handling, and status codes
-- **Service** (`ApplicationService`): application logic, DTO conversion, and not-found handling
-- **Repository** (`InMemoryApplicationRepository`): in-memory storage with generated identifiers
+- **Service** (`ApplicationService`): application logic, DTO conversion, company de-duplication, and not-found handling
+- **Repositories** (`ApplicationRepository`, `CompanyRepository`): Spring Data JPA interfaces, including derived queries such as `findByStatus` and `findByNameAndCityAndRemote`
 - **DTOs**: separate input and output contracts (`CreateApplicationRequest`, `UpdateApplicationStatusRequest`, `ApplicationResponse`), so clients can only send and receive the fields the API exposes
-- **Domain model**: `Company` as an immutable `record`, `Application` as a class with follow-up business rules (reminder after 7 days without a reply, urgent reminder after 14 days), and `Status` as an `enum` (`SENT`, `INTERVIEW`, `REJECTED`, `OFFER`)
+- **Domain model**: `Company` and `Application` as JPA entities linked by a `@ManyToOne` relation, follow-up business rules on `Application` (reminder after 7 days without a reply, urgent reminder after 14 days), and `Status` as an `enum` (`SENT`, `INTERVIEW`, `REJECTED`, `OFFER`) stored as text
 
 Input validation uses Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@NotNull`, `@Min`). Errors are returned in a consistent JSON format (`timestamp`, `status`, `error`, `message`, `path`) by a global exception handler (`@RestControllerAdvice`): unknown identifiers return 404, and invalid request bodies return 400 with a message naming every invalid field.
+
+The application list can be filtered by status and is paginated and sorted in the database, for example `GET /api/applications?status=SENT&page=0&size=10&sort=daysSinceApplication,desc`. Responses carry the page content plus metadata (`totalElements`, `totalPages`, `number`, `size`).
+
+The database schema lives in Flyway migrations under `src/main/resources/db/migration` and Hibernate runs in `validate` mode, so it checks the schema instead of modifying it.
 
 The API is documented with OpenAPI (springdoc): once the application is running, Swagger UI is available at `http://localhost:8080/swagger-ui.html` and the OpenAPI description at `http://localhost:8080/v3/api-docs`.
 
@@ -25,7 +29,7 @@ The API is documented with OpenAPI (springdoc): once the application is running,
 | Method | Path | Description | Success status |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | Application health check | 200 |
-| `GET` | `/api/applications` | List all applications | 200 |
+| `GET` | `/api/applications` | List applications, optional `status` filter, paginated (`page`, `size`, `sort`) | 200 |
 | `GET` | `/api/applications/{id}` | Get one application | 200 |
 | `POST` | `/api/applications` | Create an application | 201 |
 | `PATCH` | `/api/applications/{id}/status` | Update an application's status | 200 |
@@ -60,6 +64,12 @@ Example error response:
 
 ## Build, test, and run
 
+Start the database:
+
+```bash
+docker compose up -d
+```
+
 Run the tests (JUnit 5 unit tests for the domain rules, MockMvc tests for the HTTP layer):
 
 ```bash
@@ -72,11 +82,11 @@ Start the API:
 mvn spring-boot:run
 ```
 
-The API then listens on `http://localhost:8080`. Requires JDK 21 or later and Maven.
+Flyway applies the migrations on startup. The API then listens on `http://localhost:8080`. Requires JDK 21 or later, Maven, and Docker.
 
 ## Learning notes
 
-Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls such as `==` vs `.equals()` for strings, records vs classes, interface vs abstract class, checked vs unchecked exceptions, dependency injection, DTO validation, global error handling, and HTTP status code choices.
+Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls such as `==` vs `.equals()` for strings, records vs classes, interface vs abstract class, checked vs unchecked exceptions, dependency injection, DTO validation, global error handling, JPA entities, derived queries, pagination, and Flyway migrations.
 
 ## Roadmap
 
@@ -87,7 +97,7 @@ Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls
 - [x] Exceptions and unit tests with JUnit 5
 - [x] Spring Boot REST API with layered architecture, DTOs, and validation
 - [x] Global JSON error handling, OpenAPI documentation, and MockMvc controller tests
-- [ ] Persistence with JPA and a SQL database
+- [x] Persistence with JPA, PostgreSQL, pagination, and Flyway migrations
 - [ ] Security, Docker, and CI with GitHub Actions
 - [ ] React front-end
 

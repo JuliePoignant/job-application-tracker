@@ -1,15 +1,35 @@
 package fr.julie;
 
+import jakarta.persistence.*;
+
 import java.util.Objects;
 
+@Entity
+@Table(name = "applications")
 public class Application implements Summarizable {
     private static final int FOLLOW_UP_THRESHOLD_DAYS = 7;
     private static final int URGENT_THRESHOLD_DAYS = 14;
 
-    private final Company company;
-    private final String position;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
+
+    @Column(nullable = false)
+    private String position;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Status status;
+
+    @Column(name = "days_since_application", nullable = false)
     private int daysSinceApplication;
+
+    protected Application() {
+    }
 
     public Application(Company company, String position, Status status, int daysSinceApplication) {
         if (daysSinceApplication < 0) {
@@ -19,6 +39,10 @@ public class Application implements Summarizable {
         this.position = Objects.requireNonNull(position, "Le nom du poste ne peut pas être null");
         this.status = Objects.requireNonNull(status, "Le statut ne peut pas être null");
         this.daysSinceApplication = daysSinceApplication;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public Company getCompany() {
@@ -33,12 +57,12 @@ public class Application implements Summarizable {
         return status;
     }
 
-    public int getDaysSinceApplication() {
-        return daysSinceApplication;
-    }
-
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public int getDaysSinceApplication() {
+        return daysSinceApplication;
     }
 
     public String followUpMessage() {
@@ -70,6 +94,7 @@ public class Application implements Summarizable {
 
     @Override
     public String summary() {
-        return company.name() + " - " + position + " - (" + status.getLabel().toLowerCase() + ")";
+        return company.name() + " - " + position + " - (" + status.getLabel()
+                .toLowerCase() + ")";
     }
 }

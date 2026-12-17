@@ -7,14 +7,17 @@ import fr.julie.service.ApplicationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,11 +37,11 @@ class ApplicationControllerTest {
     void getAllApplications_returnsApplications() throws Exception {
         ApplicationResponse applicationResponse = new ApplicationResponse(1, "XWiki", "Paris", true, "Développeuse Java", Status.SENT, 3, "Pas encore");
 
-        when(service.getAllApplications()).thenReturn(List.of(applicationResponse));
+        when(service.getAllApplications(isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(applicationResponse)));
         mockMvc.perform(get("/api/applications"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].companyName").value("XWiki"))
-                .andExpect(jsonPath("$[0].position").value("Développeuse Java"));
+                .andExpect(jsonPath("$.content[0].companyName").value("XWiki"))
+                .andExpect(jsonPath("$.content[0].position").value("Développeuse Java"));
     }
 
     @Test

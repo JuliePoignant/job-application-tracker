@@ -3,69 +3,93 @@ package fr.julie.service;
 import fr.julie.Application;
 import fr.julie.ApplicationNotFoundException;
 import fr.julie.Company;
+import fr.julie.Status;
 import fr.julie.dto.ApplicationResponse;
 import fr.julie.dto.CreateApplicationRequest;
 import fr.julie.dto.UpdateApplicationStatusRequest;
-import fr.julie.repository.InMemoryApplicationRepository;
+import fr.julie.repository.ApplicationRepository;
+import fr.julie.repository.CompanyRepository;
+import jakarta.annotation.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class ApplicationService {
 
-    private final InMemoryApplicationRepository repository;
+    private final ApplicationRepository applicationRepository;
+    private final CompanyRepository companyRepository;
 
-    public ApplicationService(InMemoryApplicationRepository repository) {
-        this.repository = repository;
+    public ApplicationService(ApplicationRepository applicationRepository, CompanyRepository companyRepository) {
+        this.applicationRepository = applicationRepository;
+        this.companyRepository = companyRepository;
     }
 
-    public List<ApplicationResponse> getAllApplications() {
-        Map<Long, Application> applications = repository.findAll();
+    public Page<ApplicationResponse> getAllApplications(@Nullable Status status, Pageable pageable) {
+        Page<Application> applications = status == null ? applicationRepository.findAll(pageable) : applicationRepository.findByStatus(status, pageable);
 
-        return applications.entrySet()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return applications
+                .map(this::toResponse);
     }
 
     public ApplicationResponse createApplication(CreateApplicationRequest request) {
-        Company company = new Company(request.companyName(), request.city(), request.remote());
-        Application application = new Application(company, request.position(), request.status(), request.daysSinceApplication());
 
-        long id = repository.save(application);
+        Company company = companyRepository.findByNameAndCityAndRemote(
+                        request.companyName(),
+                        request.city(),
+                        request.remote()
+                )
+                .orElseGet(() -> {
+                    Company newCompany = new Company(request.companyName(), request.city(), request.remote());
+                    return companyRepository.save(newCompany);
+                });
+        Application application = new Application(
+                company,
+                request.position(),
+                request.status(),
+                request.daysSinceApplication()
+        );
 
-        return this.toResponse(Map.entry(id, application));
+        Application savedApplication = applicationRepository.save(application);
+
+        return this.toResponse(savedApplication);
     }
 
     public ApplicationResponse getApplicationById(long id) {
         Application application = findApplicationOrThrow(id);
 
-        return this.toResponse(Map.entry(id, application));
+        return this.toResponse(application);
     }
 
     public ApplicationResponse updateApplicationStatus(long id, UpdateApplicationStatusRequest request) {
         Application application = findApplicationOrThrow(id);
         application.setStatus(request.status());
-        return this.toResponse(Map.entry(id, application));
+        Application updatedApplication = applicationRepository.save(application);
+        return this.toResponse(updatedApplication);
     }
 
     public void deleteApplication(long id) {
-        boolean removed = repository.deleteById(id);
-        if (!removed) {
-            throw new ApplicationNotFoundException("Aucune candidature trouvée pour l'id " + id);
-        }
+        Application application = findApplicationOrThrow(id);
+        applicationRepository.delete(application);
     }
 
-    private ApplicationResponse toResponse(Map.Entry<Long, Application> entry) {
-        Application application = entry.getValue();
+    private ApplicationResponse toResponse(Application application) {
         Company company = application.getCompany();
 
-        return new ApplicationResponse(entry.getKey(), company.name(), company.city(), company.remote(), application.getPosition(), application.getStatus(), application.getDaysSinceApplication(), application.followUpMessage());
+        return new ApplicationResponse(
+                application.getId(),
+                company.name(),
+                company.city(),
+                company.remote(),
+                application.getPosition(),
+                application.getStatus(),
+                application.getDaysSinceApplication(),
+                application.followUpMessage()
+        );
     }
 
     private Application findApplicationOrThrow(long id) {
-        return repository.findById(id).orElseThrow(() -> new ApplicationNotFoundException("Aucune candidature trouvée pour l'id " + id));
+        return applicationRepository.findById(id)
+                .orElseThrow(() -> new ApplicationNotFoundException("Aucune candidature trouvée pour l'id " + id));
     }
 }
