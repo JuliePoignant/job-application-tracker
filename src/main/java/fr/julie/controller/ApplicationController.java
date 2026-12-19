@@ -6,6 +6,7 @@ import fr.julie.dto.CreateApplicationRequest;
 import fr.julie.dto.UpdateApplicationStatusRequest;
 import fr.julie.service.ApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @Tag(name = "Applications", description = "Job  application tracking")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/applications")
 public class ApplicationController {

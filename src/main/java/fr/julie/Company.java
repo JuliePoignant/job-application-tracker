@@ -18,16 +18,12 @@ public class Company implements Summarizable {
     @Column(nullable = false)
     private String city;
 
-    @Column(nullable = false)
-    private boolean remote;
-
     protected Company() {
     }
 
-    public Company(String name, String city, boolean remote) {
+    public Company(String name, String city) {
         this.name = name;
         this.city = city;
-        this.remote = remote;
     }
 
     public Long getId() {
@@ -42,14 +38,9 @@ public class Company implements Summarizable {
         return city;
     }
 
-    public boolean remote() {
-        return remote;
-    }
-
     @Override
     public String toString() {
-        String message = remote ? "remote" : "hybride ou sur place";
-        return name + " (" + city + ", " + message + ")";
+        return name + " (" + city + ")";
     }
 
     @Override
@@ -61,11 +52,11 @@ public class Company implements Summarizable {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Company company = (Company) o;
-        return remote == company.remote && Objects.equals(name, company.name) && Objects.equals(city, company.city);
+        return Objects.equals(name, company.name) && Objects.equals(city, company.city);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, city, remote);
+        return Objects.hash(name, city);
     }
 }

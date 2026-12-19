@@ -23,10 +23,5 @@ public class DataInitializer implements CommandLineRunner {
                 .orElseGet(() ->
                         repository.save(new AppUser("admin", passwordEncoder.encode("admin123"), Role.ADMIN))
                 );
-
-        repository.findByUsername("user")
-                .orElseGet(() ->
-                        repository.save(new AppUser("user", passwordEncoder.encode("user123"), Role.USER))
-                );
     }
 }

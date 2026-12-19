@@ -3,6 +3,7 @@ package fr.julie.service;
 import fr.julie.Application;
 import fr.julie.ApplicationNotFoundException;
 import fr.julie.Company;
+import fr.julie.RemoteMode;
 import fr.julie.Status;
 import fr.julie.dto.ApplicationResponse;
 import fr.julie.dto.CreateApplicationRequest;
@@ -38,12 +39,12 @@ class ApplicationServiceTest {
 
     @Test
     void createApplication_existingCompany_reusesIt() {
-        Company company = new Company("XWiki", "Nantes", true);
-        CreateApplicationRequest request = new CreateApplicationRequest("XWiki", "Nantes", true, "Développeuse Java",
-                Status.SENT, 0
+        Company company = new Company("XWiki", "Nantes");
+        CreateApplicationRequest request = new CreateApplicationRequest("XWiki", "Nantes", "Développeuse Java",
+                Status.SENT, 0, RemoteMode.FULL
         );
 
-        when(companyRepository.findByNameAndCityAndRemote("XWiki", "Nantes", true)).thenReturn(Optional.of(company));
+        when(companyRepository.findByNameAndCity("XWiki", "Nantes")).thenReturn(Optional.of(company));
         when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> {
             Application saved = invocation.getArgument(0);
             Field idField = Application.class.getDeclaredField("id");

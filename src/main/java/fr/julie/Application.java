@@ -28,10 +28,14 @@ public class Application implements Summarizable {
     @Column(name = "days_since_application", nullable = false)
     private int daysSinceApplication;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RemoteMode remoteMode;
+
     protected Application() {
     }
 
-    public Application(Company company, String position, Status status, int daysSinceApplication) {
+    public Application(Company company, String position, Status status, int daysSinceApplication, RemoteMode remoteMode) {
         if (daysSinceApplication < 0) {
             throw new IllegalArgumentException("Nombre de jours invalide");
         }
@@ -39,6 +43,7 @@ public class Application implements Summarizable {
         this.position = Objects.requireNonNull(position, "Le nom du poste ne peut pas être null");
         this.status = Objects.requireNonNull(status, "Le statut ne peut pas être null");
         this.daysSinceApplication = daysSinceApplication;
+        this.remoteMode = Objects.requireNonNull(remoteMode);
     }
 
     public Long getId() {
@@ -63,6 +68,10 @@ public class Application implements Summarizable {
 
     public int getDaysSinceApplication() {
         return daysSinceApplication;
+    }
+
+    public RemoteMode getRemoteMode() {
+        return remoteMode;
     }
 
     public String followUpMessage() {

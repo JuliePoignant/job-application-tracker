@@ -1,6 +1,7 @@
 package fr.julie.controller;
 
 import fr.julie.ApplicationNotFoundException;
+import fr.julie.RemoteMode;
 import fr.julie.Status;
 import fr.julie.config.SecurityConfig;
 import fr.julie.dto.ApplicationResponse;
@@ -44,16 +45,16 @@ class ApplicationControllerTest {
                 1,
                 "XWiki",
                 "Paris",
-                true,
                 "Développeuse Java",
                 Status.SENT,
                 3,
-                "Pas encore"
+                "Pas encore",
+                RemoteMode.FULL
         );
 
         when(service.getAllApplications(isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
                 applicationResponse)));
-        mockMvc.perform(get("/api/applications").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+        mockMvc.perform(get("/api/applications").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].companyName").value("XWiki"))
                 .andExpect(jsonPath("$.content[0].position").value("Développeuse Java"));
@@ -65,7 +66,7 @@ class ApplicationControllerTest {
                 "Aucune candidature trouvée pour l'id 999");
 
         when(service.getApplicationById(999)).thenThrow(exception);
-        mockMvc.perform(get("/api/applications/999").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+        mockMvc.perform(get("/api/applications/999").with(jwt()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Aucune candidature trouvée pour l'id 999"));
@@ -73,16 +74,16 @@ class ApplicationControllerTest {
 
     @Test
     void createApplication_invalidRequest_returnsBadRequest() throws Exception {
-        mockMvc.perform(post("/api/applications").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+        mockMvc.perform(post("/api/applications").with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "companyName": "",
                                   "city": "Nantes",
-                                  "remote": false,
                                   "position": "Dev",
                                   "status": "SENT",
-                                  "daysSinceApplication": -1
+                                  "daysSinceApplication": -1,
+                                  "remoteMode": "FULL"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -98,11 +99,11 @@ class ApplicationControllerTest {
     }
 
     @Test
-    void createApplication_withUserRole_returnsForbidden() throws Exception {
+    void createApplication_authenticatedUser_canWrite() throws Exception {
         mockMvc.perform(post("/api/applications")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isBadRequest());
     }
 }

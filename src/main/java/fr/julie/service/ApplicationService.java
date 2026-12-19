@@ -34,20 +34,20 @@ public class ApplicationService {
 
     public ApplicationResponse createApplication(CreateApplicationRequest request) {
 
-        Company company = companyRepository.findByNameAndCityAndRemote(
+        Company company = companyRepository.findByNameAndCity(
                         request.companyName(),
-                        request.city(),
-                        request.remote()
+                        request.city()
                 )
                 .orElseGet(() -> {
-                    Company newCompany = new Company(request.companyName(), request.city(), request.remote());
+                    Company newCompany = new Company(request.companyName(), request.city());
                     return companyRepository.save(newCompany);
                 });
         Application application = new Application(
                 company,
                 request.position(),
                 request.status(),
-                request.daysSinceApplication()
+                request.daysSinceApplication(),
+                request.remoteMode()
         );
 
         Application savedApplication = applicationRepository.save(application);
@@ -80,11 +80,11 @@ public class ApplicationService {
                 application.getId(),
                 company.name(),
                 company.city(),
-                company.remote(),
                 application.getPosition(),
                 application.getStatus(),
                 application.getDaysSinceApplication(),
-                application.followUpMessage()
+                application.followUpMessage(),
+                application.getRemoteMode()
         );
     }
 

@@ -12,20 +12,20 @@ The API follows a layered architecture:
 
 - **Controller** (`ApplicationController`, `AuthController`, `HealthController`): HTTP endpoints, request/response handling, and status codes
 - **Service** (`ApplicationService`, `AuthService`, `AppUserDetailsService`): application logic, DTO conversion, company de-duplication, not-found handling, and login/token issuing
-- **Repositories** (`ApplicationRepository`, `CompanyRepository`, `AppUserRepository`): Spring Data JPA interfaces, including derived queries such as `findByStatus` and `findByNameAndCityAndRemote`
+- **Repositories** (`ApplicationRepository`, `CompanyRepository`, `AppUserRepository`): Spring Data JPA interfaces, including derived queries such as `findByStatus` and `findByNameAndCity`
 - **DTOs**: separate input and output contracts (`CreateApplicationRequest`, `UpdateApplicationStatusRequest`, `ApplicationResponse`, `LoginRequest`, `LoginResponse`), so clients can only send and receive the fields the API exposes
-- **Domain model**: `Company` and `Application` as JPA entities linked by a `@ManyToOne` relation, `AppUser` with a `Role` enum (`ADMIN`, `USER`), follow-up business rules on `Application` (reminder after 7 days without a reply, urgent reminder after 14 days), and `Status` as an `enum` (`SENT`, `INTERVIEW`, `REJECTED`, `OFFER`) stored as text
-- **Security** (`SecurityConfig`): stateless Spring Security filter chain, BCrypt password hashing, HS256-signed JWTs, role-based access rules, and CORS restricted to the local React front-end origin (`http://localhost:5173`)
+- **Domain model**: `Company` and `Application` as JPA entities linked by a `@ManyToOne` relation, `AppUser` for the single account, follow-up business rules on `Application` (reminder after 7 days without a reply, urgent reminder after 14 days), `Status` as an `enum` (`SENT`, `INTERVIEW`, `REJECTED`, `OFFER`) stored as text, and `RemoteMode` (`NONE`, `PARTIAL`, `FULL`) on each application, since remote work describes the offer rather than the company
+- **Security** (`SecurityConfig`): stateless Spring Security filter chain, BCrypt password hashing, HS256-signed JWTs, authenticated-only access to the application endpoints, and CORS restricted to the local React front-end origin (`http://localhost:5173`)
 
-Input validation uses Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@NotNull`, `@Min`). Errors are returned in a consistent JSON format (`timestamp`, `status`, `error`, `message`, `path`) by a global exception handler (`@RestControllerAdvice`): unknown identifiers return 404, invalid request bodies return 400 with a message naming every invalid field, and invalid credentials return a deliberately generic 401.
+Input validation uses Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@NotNull`, `@Min`). Errors are returned in a consistent JSON format (`timestamp`, `status`, `error`, `message`, `path`) by a global exception handler (`@RestControllerAdvice`): unknown identifiers return 404, invalid request bodies return 400 with a message naming every invalid field, unreadable JSON returns 400 with a generic message, and invalid credentials return a deliberately generic 401.
 
 The application list can be filtered by status and is paginated and sorted in the database, for example `GET /api/applications?status=SENT&page=0&size=10&sort=daysSinceApplication,desc`. Responses carry the page content plus metadata (`totalElements`, `totalPages`, `number`, `size`).
 
-Authentication is stateless: `POST /api/auth/login` checks the credentials against the database (BCrypt hashes, never plain text) and returns a signed JWT carrying the username and roles. Clients send it back as `Authorization: Bearer <token>`. Reading applications requires any authenticated user; creating, updating and deleting require the `ADMIN` role. Requests without a valid token return 401, and authenticated requests without the required role return 403. Demo accounts are seeded on first startup for local development; the JWT signing secret can be overridden with the `JWT_SECRET` environment variable.
+Authentication is stateless: `POST /api/auth/login` checks the credentials against the database (BCrypt hashes, never plain text) and returns a signed JWT. Clients send it back as `Authorization: Bearer <token>`. This is a personal, single-user application: every application endpoint requires authentication, and there is no public or demo account. Requests without a valid token return 401. The JWT signing secret can be overridden with the `JWT_SECRET` environment variable.
 
 The database schema lives in Flyway migrations under `src/main/resources/db/migration` and Hibernate runs in `validate` mode, so it checks the schema instead of modifying it.
 
-The API is documented with OpenAPI (springdoc): once the application is running, Swagger UI is available at `http://localhost:8080/swagger-ui.html` and the OpenAPI description at `http://localhost:8080/v3/api-docs`.
+The API is documented with OpenAPI (springdoc): once the application is running, Swagger UI is available at `http://localhost:8080/swagger-ui.html` and the OpenAPI description at `http://localhost:8080/v3/api-docs`. The documentation declares the Bearer JWT scheme, so protected endpoints can be tried from Swagger UI after using its Authorize button.
 
 ## API endpoints
 
@@ -35,28 +35,28 @@ The API is documented with OpenAPI (springdoc): once the application is running,
 | `POST` | `/api/auth/login` | Log in and receive a JWT (public) | 200 |
 | `GET` | `/api/applications` | List applications, optional `status` filter, paginated (`page`, `size`, `sort`) — authenticated | 200 |
 | `GET` | `/api/applications/{id}` | Get one application | 200 |
-| `POST` | `/api/applications` | Create an application — `ADMIN` only | 201 |
-| `PATCH` | `/api/applications/{id}/status` | Update an application's status — `ADMIN` only | 200 |
-| `DELETE` | `/api/applications/{id}` | Delete an application — `ADMIN` only | 204 |
+| `POST` | `/api/applications` | Create an application — authenticated | 201 |
+| `PATCH` | `/api/applications/{id}/status` | Update an application's status — authenticated | 200 |
+| `DELETE` | `/api/applications/{id}` | Delete an application — authenticated | 204 |
 
-Unknown identifiers return 404, invalid request bodies return 400, unsupported methods on an existing path return 405, missing or invalid tokens return 401, and insufficient roles return 403.
+Unknown identifiers return 404, invalid or unreadable request bodies return 400, unsupported methods on an existing path return 405, and missing or invalid tokens return 401.
 
 Example login request:
 
 ```json
 {
-  "username": "admin",
-  "password": "<demo password, see the local seed data>"
+  "username": "<your username>",
+  "password": "<your password>"
 }
 ```
 
-Example creation request (with an `ADMIN` token in the `Authorization` header):
+Example creation request (with a valid token in the `Authorization` header):
 
 ```json
 {
   "companyName": "Sopra Steria",
   "city": "Nantes",
-  "remote": false,
+  "remoteMode": "PARTIAL",
   "position": "Junior Java React developer",
   "status": "SENT",
   "daysSinceApplication": 0
@@ -83,7 +83,7 @@ Start the database:
 docker compose up -d
 ```
 
-Run the tests (JUnit 5 unit tests for the domain rules, Mockito unit tests for the service layer, MockMvc tests for the HTTP layer including security rules: 401 without a token, 403 with an insufficient role, public login):
+Run the tests (JUnit 5 unit tests for the domain rules, Mockito unit tests for the service layer, MockMvc tests for the HTTP layer including security rules: 401 without a token, authenticated writes, public login):
 
 ```bash
 mvn test
@@ -99,7 +99,7 @@ Flyway applies the migrations on startup. The API then listens on `http://localh
 
 ## Learning notes
 
-Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls such as `==` vs `.equals()` for strings, records vs classes, interface vs abstract class, checked vs unchecked exceptions, dependency injection, DTO validation, global error handling, JPA entities, derived queries, pagination, Flyway migrations, Spring Security with JWT and roles, CORS, and Mockito service tests.
+Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls such as `==` vs `.equals()` for strings, records vs classes, interface vs abstract class, checked vs unchecked exceptions, dependency injection, DTO validation, global error handling, JPA entities, derived queries, pagination, Flyway migrations, Spring Security with JWT, CORS, Mockito service tests, safe schema refactors with data backfill, and simplifying access rules to match real use.
 
 ## Roadmap
 
@@ -111,7 +111,8 @@ Day-by-day learning notes are kept in [`NOTES.md`](NOTES.md), including pitfalls
 - [x] Spring Boot REST API with layered architecture, DTOs, and validation
 - [x] Global JSON error handling, OpenAPI documentation, and MockMvc controller tests
 - [x] Persistence with JPA, PostgreSQL, pagination, and Flyway migrations
-- [x] Security with Spring Security, JWT, roles, CORS, and security tests
+- [x] Security with Spring Security, JWT, CORS, and security tests
+- [x] API consolidation: three-state remote mode moved onto applications (Flyway V4), single-account access with the demo user removed (Flyway V5), readable 400 errors, Swagger Bearer authorization
 - [ ] Docker packaging and CI with GitHub Actions
 - [ ] React front-end
 
@@ -121,4 +122,5 @@ Front-end developer based in Vendée, France, working with React, Next.js and Ty
 
 - Portfolio: https://www.julie-poignant.fr/
 - GitHub: https://github.com/JuliePoignant
+
 

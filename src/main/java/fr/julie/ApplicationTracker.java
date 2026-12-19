@@ -11,20 +11,20 @@ import java.util.stream.Collectors;
 public class ApplicationTracker {
 
     static void main(String[] args) {
-        Company company1 = new Company("Entreprise 1", "Nantes", false);
-        Company company2 = new Company("Entreprise 2", "France", true);
-        Company company3 = new Company("Entreprise 3", "US", true);
+        Company company1 = new Company("Entreprise 1", "Nantes");
+        Company company2 = new Company("Entreprise 2", "France");
+        Company company3 = new Company("Entreprise 3", "US");
 
         // Exercice 1 : from array to list
 
         List<Application> applications = new ArrayList<>();
-        applications.add(new Application(company1, "Développeur React junior", Status.SENT, 3));
-        applications.add(new Application(company2, "Fullstack developer", Status.SENT, 1));
-        applications.add(new Application(company1, "Junior JavaScript Developer", Status.REJECTED, 15));
-        applications.add(new Application(company3, "Développeur junior", Status.REJECTED, 6));
-        applications.add(new Application(company2, "Java / React developer", Status.SENT, 20));
-        applications.add(new Application(company3, "Développeur fullstack junior", Status.INTERVIEW, 7));
-        applications.add(new Application(company1, "Junior fullstack developer", Status.SENT, 14));
+        applications.add(new Application(company1, "Développeur React junior", Status.SENT, 3, RemoteMode.FULL));
+        applications.add(new Application(company2, "Fullstack developer", Status.SENT, 1, RemoteMode.PARTIAL));
+        applications.add(new Application(company1, "Junior JavaScript Developer", Status.REJECTED, 15, RemoteMode.FULL));
+        applications.add(new Application(company3, "Développeur junior", Status.REJECTED, 6, RemoteMode.NONE));
+        applications.add(new Application(company2, "Java / React developer", Status.SENT, 20, RemoteMode.PARTIAL));
+        applications.add(new Application(company3, "Développeur fullstack junior", Status.INTERVIEW, 7, RemoteMode.NONE));
+        applications.add(new Application(company1, "Junior fullstack developer", Status.SENT, 14, RemoteMode.FULL));
 
         System.out.println(applications.size());
 
@@ -32,7 +32,7 @@ public class ApplicationTracker {
             System.out.println(i + 1 + ". " + applications.get(i));
         }
 
-        applications.add(new Application(company3, "Développeur Java fullstack", Status.SENT, 0));
+        applications.add(new Application(company3, "Développeur Java fullstack", Status.SENT, 0, RemoteMode.FULL));
         System.out.println("Taille de la liste après ajout d'une candidature : " + applications.size());
         applications.remove(applications.size() - 1);
         System.out.println("Taille de la liste après retrait de la dernière candidature : " + applications.size());
@@ -88,7 +88,7 @@ public class ApplicationTracker {
         }
 
         try {
-            applications.add(new Application(company2, "Millionnaire", Status.SENT, -7));
+            applications.add(new Application(company2, "Millionnaire", Status.SENT, -7, RemoteMode.FULL));
         } catch (IllegalArgumentException e) {
             System.out.println("Erreur : " + e.getMessage());
         }
